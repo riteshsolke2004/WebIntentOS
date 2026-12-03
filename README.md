@@ -5,12 +5,6 @@
 
 WebIntentOS is a customized AI browser automation platform built on top of the open-source [Skyvern](https://github.com/skyvern-ai/skyvern) engine. It provides a redesigned dark-first operator interface, structured execution telemetry, **Intent Preview** (pre-execution plan & sensitive-action confirmation), and **Execution Verification** (post-run outcome checking).
 
-## Attribution & License
-
-- **Upstream Project**: This repository is a modified fork of [Skyvern](https://github.com/skyvern-ai/skyvern) (by Skyvern AI).
-- **License**: Distributed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see [LICENSE](./LICENSE) for full terms, copyright notices, and warranty disclaimer.
-- **Original Documentation**: The upstream Skyvern documentation and setup guide are preserved below.
-
 ---
 
 <h1 align="center">
