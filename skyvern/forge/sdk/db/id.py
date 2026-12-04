@@ -73,6 +73,7 @@ TOTP_CODE_PREFIX = "totp"
 SMS_CONFIG_PREFIX = "smsc"
 PHONE_NUMBER_PREFIX = "pn"
 USER_PREFIX = "u"
+USER_SESSION_PREFIX = "usess"
 WORKFLOW_PARAMETER_PREFIX = "wp"
 WORKFLOW_PERMANENT_ID_PREFIX = "wpid"
 WORKFLOW_PREFIX = "w"
@@ -202,6 +203,11 @@ def generate_artifact_id() -> str:
 def generate_user_id() -> str:
     int_id = generate_id()
     return f"{USER_PREFIX}_{int_id}"
+
+
+def generate_user_session_id() -> str:
+    int_id = generate_id()
+    return f"{USER_SESSION_PREFIX}_{int_id}"
 
 
 def generate_task_generation_id() -> str:

@@ -472,6 +472,16 @@ class Settings(BaseSettings):
     STRICT_TRANSPORT_SECURITY: str | None = None
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # one week
     UI_SESSION_TOKEN_TTL_MINUTES: int = Field(default=60, gt=0)
+    FRONTEND_BASE_URL: str = "http://localhost:8080"
+    WEB_AUTH_COOKIE_NAME: str = "wios_session"
+    WEB_AUTH_CSRF_COOKIE_NAME: str = "wios_csrf"
+    WEB_AUTH_COOKIE_SECURE: bool | None = None
+    WEB_AUTH_COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
+    WEB_AUTH_SESSION_TTL_HOURS: int = Field(default=168, gt=0)
+    WEB_AUTH_SLIDING_RENEWAL_THRESHOLD_HOURS: int = Field(default=24, ge=0)
+    GOOGLE_AUTH_CLIENT_ID: str | None = None
+    GOOGLE_AUTH_CLIENT_SECRET: str | None = None
+    GOOGLE_AUTH_REDIRECT_URI: str | None = None
 
     # Artifact storage settings
     ARTIFACT_STORAGE_PATH: str = f"{SKYVERN_DIR}/artifacts"

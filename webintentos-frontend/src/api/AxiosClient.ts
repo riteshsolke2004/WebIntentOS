@@ -27,6 +27,7 @@ const apiKeyHeader = initialApiKey ? { "X-API-Key": initialApiKey } : {};
 
 const client = axios.create({
   baseURL: apiV1BaseUrl,
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
     "x-user-agent": "skyvern-ui",
@@ -36,6 +37,7 @@ const client = axios.create({
 
 const v2Client = axios.create({
   baseURL: apiV2BaseUrl,
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
     "x-user-agent": "skyvern-ui",
@@ -45,6 +47,7 @@ const v2Client = axios.create({
 
 const clientSansApiV1 = axios.create({
   baseURL: apiSansApiV1BaseUrl,
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
     "x-user-agent": "skyvern-ui",
@@ -57,6 +60,31 @@ const artifactApiClient = axios.create({
 });
 
 const clients = [client, v2Client, clientSansApiV1] as const;
+
+let webAuthCsrfToken: string | null = null;
+let unauthorizedSessionHandler: (() => void) | null = null;
+const UNSAFE_HTTP_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+export function setWebAuthCsrfToken(token: string | null): void {
+  webAuthCsrfToken = token;
+}
+
+export function getWebAuthCsrfToken(): string | null {
+  if (webAuthCsrfToken) {
+    return webAuthCsrfToken;
+  }
+  if (typeof document === "undefined") {
+    return null;
+  }
+  const match = document.cookie.match(/(?:^|;\s*)wios_csrf=([^;]+)/);
+  return match?.[1] ? decodeURIComponent(match[1]) : null;
+}
+
+export function setUnauthorizedSessionHandler(
+  handler: (() => void) | null,
+): void {
+  unauthorizedSessionHandler = handler;
+}
 
 type AttributionResolver = (
   authorization: string | undefined,
@@ -84,6 +112,13 @@ export function getPostHogAttributionHeaders(
 
 clients.forEach((instance) => {
   instance.interceptors.request.use((config) => {
+    const method = (config.method ?? "GET").toUpperCase();
+    if (UNSAFE_HTTP_METHODS.has(method)) {
+      const csrf = getWebAuthCsrfToken();
+      if (csrf) {
+        config.headers.set("X-CSRF-Token", csrf);
+      }
+    }
     if (attributionResolver) {
       const authorization = config.headers.get("Authorization");
       const attribution = getPostHogAttributionHeaders(
@@ -357,10 +392,14 @@ clients.forEach((instance) => {
             return await instance.request(retryConfig);
           }
         }
+        if (statusCode === 401 && unauthorizedSessionHandler) {
+          unauthorizedSessionHandler();
+        }
         if (
           (statusCode === 401 || (statusCode === 403 && !isNonAuthForbidden)) &&
           retryConfig &&
-          !retryConfig.uiSessionRetry
+          !retryConfig.uiSessionRetry &&
+          !webAuthCsrfToken
         ) {
           retryConfig.uiSessionRetry = true;
           if (await refreshUiSession(true)) {
@@ -509,10 +548,14 @@ export async function deleteUploadedFileOnPageExit(
   if (apiKey) {
     headers["X-API-Key"] = apiKey;
   }
+  const csrf = getWebAuthCsrfToken();
+  if (csrf) {
+    headers["X-CSRF-Token"] = csrf;
+  }
   try {
     const response = await fetch(
       `${apiSansApiV1BaseUrl}/files/${encodeURIComponent(fileId)}`,
-      { method: "DELETE", headers, keepalive: true },
+      { method: "DELETE", headers, keepalive: true, credentials: "include" },
     );
     return response.ok;
   } catch {

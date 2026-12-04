@@ -30,6 +30,10 @@ from skyvern.forge.sdk.services.request_principal import (
     resolve_request_principal,
     synthetic_user_id,
 )
+from skyvern.forge.sdk.services.web_auth_service import (
+    get_web_request_auth_context,
+    resolve_active_web_session,
+)
 from skyvern.forge.sdk.workflow.models.tags import CallerType
 
 LOG = structlog.get_logger()
@@ -167,6 +171,32 @@ def _get_safe_auth_error_reason(exc: Exception) -> str:
     return type(exc).__name__
 
 
+async def _resolve_org_from_web_session_cookie() -> tuple[Organization, str] | None:
+    """Resolve authenticated org and user_id from the HttpOnly session cookie if present."""
+    web_ctx = get_web_request_auth_context()
+    if web_ctx is None or not web_ctx.session_token:
+        return None
+    record = await resolve_active_web_session(
+        web_ctx.session_token,
+        db=app.DATABASE,
+        csrf_header=web_ctx.csrf_header,
+        http_method=web_ctx.http_method,
+        enforce_csrf=True,
+        renew_if_needed=False,
+    )
+    if record is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session expired or invalid",
+        )
+    apply_request_org_context(record.organization)
+    await resolve_request_principal(
+        record.organization.organization_id,
+        api_key_type=OrganizationAuthTokenType.ui_session,
+    )
+    return record.organization, record.user.user_id
+
+
 async def get_current_org(
     x_api_key: Annotated[
         str | None,
@@ -183,6 +213,9 @@ async def get_current_org(
     x_fern_language: Annotated[str | None, Header(include_in_schema=False)] = None,
 ) -> Organization:
     if not x_api_key and not authorization:
+        session_match = await _resolve_org_from_web_session_cookie()
+        if session_match is not None:
+            return session_match[0]
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Invalid credentials",
@@ -250,6 +283,9 @@ async def get_current_org_with_api_key(
     x_fern_language: Annotated[str | None, Header(include_in_schema=False)] = None,
 ) -> Organization:
     if not x_api_key:
+        session_match = await _resolve_org_from_web_session_cookie()
+        if session_match is not None:
+            return session_match[0]
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Invalid credentials",
@@ -330,6 +366,9 @@ async def _get_current_org_for_token_types(
                 await resolve_request_principal(organization.organization_id, bearer_token=bearer_token)
             return organization
     if not x_api_key:
+        session_match = await _resolve_org_from_web_session_cookie()
+        if session_match is not None:
+            return session_match[0]
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Invalid credentials",
@@ -513,6 +552,10 @@ async def get_current_user_id(
         )
         if organization:
             return synthetic_user_id(organization.organization_id)
+
+    session_match = await _resolve_org_from_web_session_cookie()
+    if session_match is not None:
+        return session_match[1]
 
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
@@ -1008,6 +1051,15 @@ async def get_current_caller_context(
         return CallerContext(
             organization=organization,
             caller_id=user_id,
+            caller_type=CallerType.USER,
+        )
+
+    session_match = await _resolve_org_from_web_session_cookie()
+    if session_match is not None:
+        session_org, session_user_id = session_match
+        return CallerContext(
+            organization=session_org,
+            caller_id=session_user_id,
             caller_type=CallerType.USER,
         )
 

@@ -11,6 +11,7 @@ import { LoggingContext, loggingStub } from "@/store/LoggingContext";
 import { UserContext } from "@/store/UserContext";
 import { RuntimeFeatureFlagProvider } from "@/providers/RuntimeFeatureFlagProvider";
 import { OnPremOidcProvider } from "@/providers/OnPremOidcProvider";
+import { AuthProvider } from "@/providers/AuthProvider";
 import { PostHogInitializedContext } from "@/hooks/usePostHogFeatureFlag";
 import { initializePostHogFromRuntimeConfig } from "@/util/posthogInitialization";
 
@@ -38,7 +39,9 @@ function App() {
               <RuntimeFeatureFlagProvider>
                 <ThemeProvider defaultTheme="dark">
                   <OnPremOidcProvider>
-                    <RouterProvider router={router} />
+                    <AuthProvider>
+                      <RouterProvider router={router} />
+                    </AuthProvider>
                   </OnPremOidcProvider>
                 </ThemeProvider>
               </RuntimeFeatureFlagProvider>

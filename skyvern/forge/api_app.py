@@ -7,6 +7,7 @@ import asyncio
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime
+from http.cookies import SimpleCookie
 from typing import Any, AsyncGenerator, Awaitable, Callable
 
 import structlog
@@ -52,6 +53,7 @@ from skyvern.forge.sdk.routes.microsoft_oauth import microsoft_oauth_router
 from skyvern.forge.sdk.routes.routers import base_router, legacy_base_router, legacy_v2_router
 from skyvern.forge.sdk.routes.sms_inbound import sms_inbound_router
 from skyvern.forge.sdk.routes.twilio_integration import twilio_integration_router
+from skyvern.forge.sdk.routes.web_auth import web_auth_router
 from skyvern.forge.sdk.services import oauth_redirect_uri
 from skyvern.forge.sdk.services.local_org_auth_token_service import (
     ensure_local_api_key,
@@ -60,6 +62,11 @@ from skyvern.forge.sdk.services.local_org_auth_token_service import (
     regenerate_local_api_key,
 )
 from skyvern.forge.sdk.services.route_authorization import ROUTE_AUTHORIZATION_DEPENDENCY
+from skyvern.forge.sdk.services.web_auth_service import (
+    WebRequestAuthContext,
+    reset_web_request_auth_context,
+    set_web_request_auth_context,
+)
 from skyvern.services.cleanup_service import (
     start_cleanup_scheduler,
     start_temp_artifact_sweep,
@@ -209,6 +216,50 @@ class RejectNulByteQueryMiddleware:
                 return
 
         await self.app(scope, receive, send)
+
+
+class WebSessionContextMiddleware:
+    """Pure ASGI middleware extracting the HttpOnly session cookie and CSRF header into a ContextVar."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        cookie_header: str | None = None
+        csrf_header: str | None = None
+        for key, value in scope.get("headers", []):
+            lowered = key.lower()
+            if lowered == b"cookie":
+                cookie_header = value.decode("latin-1")
+            elif lowered == b"x-csrf-token":
+                csrf_header = value.decode("latin-1").strip() or None
+
+        session_token: str | None = None
+        if cookie_header:
+            parsed = SimpleCookie()
+            try:
+                parsed.load(cookie_header)
+                morsel = parsed.get(settings.WEB_AUTH_COOKIE_NAME)
+                if morsel is not None and morsel.value:
+                    session_token = morsel.value
+            except Exception:
+                session_token = None
+
+        ctx_token = set_web_request_auth_context(
+            WebRequestAuthContext(
+                session_token=session_token,
+                csrf_header=csrf_header,
+                http_method=str(scope.get("method", "GET")),
+            )
+        )
+        try:
+            await self.app(scope, receive, send)
+        finally:
+            reset_web_request_auth_context(ctx_token)
 
 
 def add_credentialed_cors_middleware(fastapi_app: FastAPI) -> None:
@@ -574,11 +625,34 @@ def create_api_app() -> FastAPI:
     assert_signing_key_usable()
     fastapi_app = FastAPI(lifespan=lifespan)
 
-    add_credentialed_cors_middleware(fastapi_app)
+    if settings.ENV == "local" and settings.ALLOWED_ORIGINS == ["*"]:
+        local_origins = list(
+            dict.fromkeys(
+                [
+                    settings.FRONTEND_BASE_URL.rstrip("/"),
+                    "http://localhost:8080",
+                    "http://127.0.0.1:8080",
+                    "http://localhost:5173",
+                ]
+            )
+        )
+        fastapi_app.add_middleware(
+            CORSMiddleware,
+            **cors_middleware_kwargs(
+                local_origins,
+                settings.ALLOWED_ORIGIN_REGEX,
+                expose_headers=["X-Next-Cursor", "Retry-After", "X-Has-More"],
+            ),
+        )
+    else:
+        add_credentialed_cors_middleware(fastapi_app)
 
     fastapi_app.include_router(base_router, prefix="/v1")
     fastapi_app.include_router(legacy_base_router, prefix="/api/v1")
     fastapi_app.include_router(legacy_v2_router, prefix="/api/v2")
+    fastapi_app.include_router(web_auth_router, prefix="/auth", include_in_schema=False)
+    fastapi_app.include_router(web_auth_router, prefix="/v1/auth", include_in_schema=False)
+    fastapi_app.include_router(web_auth_router, prefix="/api/v1/auth", include_in_schema=False)
     # Google OAuth is mounted on both the canonical ``/v1`` (matches base_router)
     # and the legacy ``/api/v1`` (matches legacy_base_router) — same dual-prefix
     # pattern as internal_auth below. Both registrations are intentional; do not
@@ -751,6 +825,7 @@ def create_api_app() -> FastAPI:
     # Register after extensions so it stays outside cloud BaseHTTPMiddleware
     # layers, whose child tasks do not propagate request ContextVars upstream.
     fastapi_app.add_middleware(RequestLoggingMiddleware)
+    fastapi_app.add_middleware(WebSessionContextMiddleware)
 
     # Added last so it is outermost: stamps every response, including CORS
     # preflights short-circuited by the cloud middleware registered above.

@@ -1,10 +1,49 @@
 import express from "express";
 import fs from "fs";
+import path from "path";
+import os from "os";
 import cors from "cors";
 
 const app = express();
 
 app.use(cors());
+
+const REPO_ROOT = path.resolve(process.cwd(), "..");
+const ALLOWED_ARTIFACT_ROOTS = [
+  path.resolve(REPO_ROOT, "artifacts"),
+  path.resolve(REPO_ROOT, "videos"),
+  path.resolve(REPO_ROOT, "har"),
+  path.resolve(REPO_ROOT, "downloads"),
+  path.resolve(REPO_ROOT, "temp"),
+  path.resolve(REPO_ROOT, "log"),
+  path.resolve(os.homedir(), ".skyvern"),
+  "/data/artifacts",
+  "/data/videos",
+  "/data/har",
+  "/data/downloads",
+];
+
+function resolveSafeArtifactPath(rawPath) {
+  if (typeof rawPath !== "string" || !rawPath.trim()) {
+    return null;
+  }
+  let candidate = rawPath.trim();
+  if (candidate.startsWith("file://")) {
+    candidate = decodeURIComponent(candidate.slice(7));
+    if (/^\/[A-Za-z]:\//.test(candidate)) {
+      candidate = candidate.slice(1);
+    }
+  }
+  const resolved = path.resolve(candidate);
+  const allowed = ALLOWED_ARTIFACT_ROOTS.some((root) => {
+    const normalizedRoot = path.resolve(root);
+    return (
+      resolved === normalizedRoot ||
+      resolved.startsWith(`${normalizedRoot}${path.sep}`)
+    );
+  });
+  return allowed ? resolved : null;
+}
 
 // Request logging middleware — logs method, path, status, and duration
 app.use((req, res, next) => {
@@ -28,11 +67,13 @@ app.use((req, res, next) => {
 
 app.get("/artifact/recording", (req, res) => {
   const range = req.headers.range;
-  const path = req.query.path;
-  if (!path || !range) {
-    return res.status(400).send("Missing path or range header");
+  const safePath = resolveSafeArtifactPath(req.query.path);
+  if (!safePath || !range) {
+    return res
+      .status(safePath ? 400 : 403)
+      .send(safePath ? "Missing range header" : "Forbidden artifact path");
   }
-  const videoSize = fs.statSync(path).size;
+  const videoSize = fs.statSync(safePath).size;
   const chunkSize = 1 * 1e6;
   const start = Number(range.replace(/\D/g, ""));
   const end = Math.min(start + chunkSize, videoSize - 1);
@@ -44,7 +85,7 @@ app.get("/artifact/recording", (req, res) => {
     "Content-Type": "video/mp4",
   };
   res.writeHead(206, headers);
-  const stream = fs.createReadStream(path, {
+  const stream = fs.createReadStream(safePath, {
     start,
     end,
   });
@@ -52,13 +93,19 @@ app.get("/artifact/recording", (req, res) => {
 });
 
 app.get("/artifact/image", (req, res) => {
-  const path = req.query.path;
-  res.sendFile(path);
+  const safePath = resolveSafeArtifactPath(req.query.path);
+  if (!safePath) {
+    return res.status(403).send("Forbidden artifact path");
+  }
+  res.sendFile(safePath);
 });
 
 app.get("/artifact/json", (req, res) => {
-  const path = req.query.path;
-  const contents = fs.readFileSync(path);
+  const safePath = resolveSafeArtifactPath(req.query.path);
+  if (!safePath) {
+    return res.status(403).send("Forbidden artifact path");
+  }
+  const contents = fs.readFileSync(safePath);
   try {
     const data = JSON.parse(contents);
     res.json(data);
@@ -68,8 +115,11 @@ app.get("/artifact/json", (req, res) => {
 });
 
 app.get("/artifact/text", (req, res) => {
-  const path = req.query.path;
-  const contents = fs.readFileSync(path);
+  const safePath = resolveSafeArtifactPath(req.query.path);
+  if (!safePath) {
+    return res.status(403).send("Forbidden artifact path");
+  }
+  const contents = fs.readFileSync(safePath);
   res.send(contents);
 });
 

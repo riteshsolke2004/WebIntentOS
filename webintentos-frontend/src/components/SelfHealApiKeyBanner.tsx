@@ -3,6 +3,7 @@ import {
   AuthStatusValue,
   useAuthDiagnostics,
 } from "@/hooks/useAuthDiagnostics";
+import { useAuth } from "@/store/AuthContext";
 import { useAuthIssueStore } from "@/store/AuthIssueStore";
 
 type BannerStatus =
@@ -62,9 +63,14 @@ function getCopy(status: BannerStatus): { title: string; description: string } {
 }
 
 function SelfHealApiKeyBanner() {
+  const { status: webAuthStatus } = useAuth();
   const diagnosticsQuery = useAuthDiagnostics();
   const authIssue = useAuthIssueStore((state) => state.issue);
   const uiSessionFailure = useAuthIssueStore((state) => state.uiSessionFailure);
+
+  if (webAuthStatus === "authenticated") {
+    return null;
+  }
 
   const { data, error } = diagnosticsQuery;
 

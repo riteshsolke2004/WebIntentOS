@@ -56,6 +56,9 @@ vi.mock("@/providers/RuntimeFeatureFlagProvider", () => ({
 vi.mock("@/providers/OnPremOidcProvider", () => ({
   OnPremOidcProvider: ({ children }: { children: ReactNode }) => children,
 }));
+vi.mock("@/providers/AuthProvider", () => ({
+  AuthProvider: ({ children }: { children: ReactNode }) => children,
+}));
 
 beforeEach(() => {
   vi.resetModules();

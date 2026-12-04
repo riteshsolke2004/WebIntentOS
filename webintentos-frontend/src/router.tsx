@@ -41,6 +41,14 @@ import { WorkflowRunGroupPage } from "@/routes/workflows/workflowRun/WorkflowRun
 import { SchedulesRoute } from "@/routes/schedules/SchedulesRoute";
 import { ScheduleDetailRoute } from "@/routes/schedules/ScheduleDetailRoute";
 import { OidcCallback } from "@/routes/auth/OidcCallback";
+import { LoginPage } from "@/routes/auth/LoginPage";
+import { SignupPage } from "@/routes/auth/SignupPage";
+import { LandingPage } from "@/routes/public/LandingPage";
+import {
+  GuestOnlyRoute,
+  PublicLandingGate,
+  RequireAuth,
+} from "@/components/auth/RouteGuards";
 import { OrganizationMembers } from "@/routes/settings/OrganizationMembers";
 
 const recipeComingSoonRoutes = [
@@ -115,12 +123,40 @@ const recipeComingSoonRoutes = [
 
 const router = createBrowserRouter([
   {
+    path: "/",
+    element: (
+      <PublicLandingGate>
+        <LandingPage />
+      </PublicLandingGate>
+    ),
+  },
+  {
+    path: "/login",
+    element: (
+      <GuestOnlyRoute>
+        <LoginPage />
+      </GuestOnlyRoute>
+    ),
+  },
+  {
+    path: "/signup",
+    element: (
+      <GuestOnlyRoute>
+        <SignupPage />
+      </GuestOnlyRoute>
+    ),
+  },
+  {
     path: "/oidc/callback",
     element: <OidcCallback />,
   },
   {
     path: "browser-session/:browserSessionId",
-    element: <BrowserSession />,
+    element: (
+      <RequireAuth>
+        <BrowserSession />
+      </RequireAuth>
+    ),
     children: [
       { index: true, element: <Navigate to="stream" replace /> },
       { path: "stream", element: <></> },
@@ -133,9 +169,11 @@ const router = createBrowserRouter([
   {
     path: "/",
     element: (
-      <DebugStoreProvider>
-        <RootLayout />
-      </DebugStoreProvider>
+      <RequireAuth>
+        <DebugStoreProvider>
+          <RootLayout />
+        </DebugStoreProvider>
+      </RequireAuth>
     ),
     children: [
       {
@@ -174,10 +212,6 @@ const router = createBrowserRouter([
       {
         path: "browser-sessions",
         element: <BrowserSessions />,
-      },
-      {
-        index: true,
-        element: <Navigate to="/discover" />,
       },
       {
         path: "tasks",
@@ -300,6 +334,26 @@ const router = createBrowserRouter([
       },
       {
         path: "discover",
+        element: <PageLayout />,
+        children: [
+          {
+            index: true,
+            element: <DiscoverPage />,
+          },
+        ],
+      },
+      {
+        path: "dashboard",
+        element: <PageLayout />,
+        children: [
+          {
+            index: true,
+            element: <DiscoverPage />,
+          },
+        ],
+      },
+      {
+        path: "app",
         element: <PageLayout />,
         children: [
           {
