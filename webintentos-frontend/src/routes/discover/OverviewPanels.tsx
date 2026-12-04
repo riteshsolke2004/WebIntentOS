@@ -17,6 +17,7 @@ import {
 import { getClient } from "@/api/AxiosClient";
 import { Status, TaskRunListItem, TaskRunType } from "@/api/types";
 import { Pill, StatusBadge } from "@/components/StatusBadge";
+import { ExecutionAnalyticsCharts } from "./ExecutionAnalyticsCharts";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCredentialGetter } from "@/hooks/useCredentialGetter";
@@ -145,7 +146,7 @@ function OverviewPanelsContent() {
   const timelineRuns = useMemo(() => runs.slice(0, 6), [runs]);
 
   return (
-    <div className="mx-auto w-full max-w-[60rem] space-y-6">
+    <div className="w-full space-y-6">
       {/* Task Statistics */}
       <section aria-label="Execution statistics">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -232,6 +233,12 @@ function OverviewPanelsContent() {
           </div>
         </div>
       </section>
+
+      <ExecutionAnalyticsCharts
+        runs={runs}
+        isLoading={runsLoading}
+        stats={stats}
+      />
 
       {/* Recent Tasks + Execution Activity Timeline */}
       <div className="grid gap-4 lg:grid-cols-5">
@@ -492,9 +499,7 @@ function OverviewPanelsContent() {
                     variant="secondary"
                     className="h-7 px-2.5 text-xs"
                   >
-                    <Link
-                      to={`/agents/${workflow.workflow_permanent_id}/run`}
-                    >
+                    <Link to={`/agents/${workflow.workflow_permanent_id}/run`}>
                       <PlayIcon className="mr-1 size-3" />
                       Run
                     </Link>

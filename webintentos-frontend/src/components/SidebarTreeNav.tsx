@@ -368,7 +368,7 @@ function SidebarTreeNav({ items, collapsed: collapsedOverride }: Props) {
     <nav
       className={cn("flex min-h-full flex-col antialiased", {
         "items-center gap-2 py-2": collapsed,
-        "gap-5 py-5": !collapsed,
+        "gap-2.5 py-4": !collapsed,
       })}
     >
       {items.map((item) => {
@@ -408,7 +408,7 @@ function SidebarTreeNav({ items, collapsed: collapsedOverride }: Props) {
           "group flex w-full items-center rounded-lg font-medium text-neutral-600 transition-colors duration-100 hover:bg-neutral-200/70 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-white/[0.04] dark:hover:text-neutral-200",
           {
             "h-9 w-9 justify-center px-0 text-[13px] leading-5": collapsed,
-            "h-12 gap-3 px-3 text-[15px] leading-6": !collapsed,
+            "h-11 gap-3 px-3 text-[14.5px] leading-6": !collapsed,
             "bg-neutral-200 text-neutral-950 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.04)] dark:bg-white/[0.07] dark:text-neutral-50 dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.035)]":
               active && (!hasChildren || collapsed),
             "text-neutral-950 dark:text-neutral-100":
@@ -491,7 +491,7 @@ function SidebarTreeNav({ items, collapsed: collapsedOverride }: Props) {
             )}
 
             {!collapsed && hasChildren && open ? (
-              <div className="ml-[21px] mt-2 flex flex-col gap-2 border-l border-neutral-200 pl-3.5 dark:border-white/[0.06]">
+              <div className="ml-[21px] mt-1.5 flex flex-col gap-1 border-l border-neutral-200 pl-3.5 dark:border-white/[0.06]">
                 {(item.children ?? [])
                   .slice(0, previewChildCount)
                   .map((child, childIndex) => {
@@ -512,7 +512,7 @@ function SidebarTreeNav({ items, collapsed: collapsedOverride }: Props) {
                               ),
                           );
                     const childClassName = cn(
-                      "group/child flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[14px] font-medium leading-5 text-neutral-500 transition-colors duration-100 hover:bg-neutral-200/70 hover:text-neutral-950 dark:text-neutral-400 dark:hover:bg-white/[0.04] dark:hover:text-neutral-200",
+                      "group/child flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] font-medium leading-5 text-neutral-500 transition-colors duration-100 hover:bg-neutral-200/70 hover:text-neutral-950 dark:text-neutral-400 dark:hover:bg-white/[0.04] dark:hover:text-neutral-200",
                       {
                         "bg-neutral-200 text-neutral-950 dark:bg-white/[0.07] dark:text-neutral-50":
                           childActive,

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -79,7 +79,10 @@ vi.mock("@/api/AxiosClient", () => ({
         {
           workflow_permanent_id: "wpid_1",
           title: "Daily Competitor Check",
-          workflow_definition: { blocks: [{ label: "step_1" }], parameters: [] },
+          workflow_definition: {
+            blocks: [{ label: "step_1" }],
+            parameters: [],
+          },
         },
       ],
     }),
@@ -113,10 +116,22 @@ describe("OverviewPanels", () => {
     );
 
     expect(screen.getByText("50% pass")).toBeTruthy();
+    expect(screen.getByText("50%")).toBeTruthy();
+    expect(screen.getByText("Execution Activity Trend")).toBeTruthy();
+    expect(screen.getByText("Outcome & Mode Mix")).toBeTruthy();
+    expect(
+      screen.getByLabelText("7-day task execution bar chart"),
+    ).toBeTruthy();
+    expect(
+      screen.getByLabelText("Execution outcome breakdown chart"),
+    ).toBeTruthy();
+    expect(screen.getByText("Workflows (1)")).toBeTruthy();
+    expect(screen.getByText("Tasks (1)")).toBeTruthy();
     expect(screen.getAllByText("Extract Q4 pricing").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Sync CRM contacts").length).toBeGreaterThan(0);
-    expect(screen.getByText("pbs_active_1")).toBeTruthy();
-    expect(screen.getByText("Active")).toBeTruthy();
+    const sessionsSection = screen.getByLabelText("Recent browser sessions");
+    expect(within(sessionsSection).getByText("pbs_active_1")).toBeTruthy();
+    expect(within(sessionsSection).getByText("Active")).toBeTruthy();
     expect(await screen.findByText("Daily Competitor Check")).toBeTruthy();
   });
 });

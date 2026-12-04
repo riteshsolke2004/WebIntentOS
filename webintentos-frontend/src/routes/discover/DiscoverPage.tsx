@@ -165,12 +165,12 @@ function DiscoverPage({ revamp = false, onRevampComplete }: Props = {}) {
   }
 
   return (
-    <div className="space-y-10 pb-8">
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-8 sm:px-6 lg:px-8">
       <section
         aria-label="WebIntentOS Overview"
-        className="wios-hero-glow mx-auto flex w-full max-w-[60rem] flex-col gap-4 rounded-2xl border border-border/70 bg-card/70 px-6 py-5 shadow-card md:flex-row md:items-center md:justify-between"
+        className="wios-hero-glow flex w-full flex-col gap-4 rounded-2xl border border-border/70 bg-card/70 px-6 py-4 shadow-card lg:flex-row lg:items-center lg:justify-between"
       >
-        <div className="space-y-1">
+        <div className="min-w-0 space-y-1">
           <div className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand-soft/60 px-2.5 py-0.5 text-[11px] font-medium text-brand">
             <span>WebIntentOS</span>
             <span className="text-muted-foreground">·</span>
@@ -184,7 +184,7 @@ function DiscoverPage({ revamp = false, onRevampComplete }: Props = {}) {
             execution, and monitor live browser activity step by step.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <Button asChild size="sm" variant="secondary">
             <Link to="/tasks/create/blank">New Direct Task</Link>
           </Button>
@@ -201,6 +201,7 @@ function DiscoverPage({ revamp = false, onRevampComplete }: Props = {}) {
         ref={promptBoxRef}
         enableEmberHandoff
         confirmBeforeRun
+        compact
         siblingBusy={createWorkflowMutation.isPending}
         secondaryAction={({ busy }) => (
           <button
@@ -229,9 +230,7 @@ function DiscoverPage({ revamp = false, onRevampComplete }: Props = {}) {
 
       <OverviewPanels />
 
-      <div className="mx-auto w-full max-w-[60rem]">
-        <WorkflowTemplates />
-      </div>
+      <WorkflowTemplates />
     </div>
   );
 }

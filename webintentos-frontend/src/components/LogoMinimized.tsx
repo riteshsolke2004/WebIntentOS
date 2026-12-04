@@ -11,7 +11,7 @@ function LogoMinimized({ className }: LogoMinimizedProps) {
       className={cn("inline-flex items-center justify-center", className)}
       aria-label="WebIntentOS"
     >
-      <BrandMark className="size-8" />
+      <BrandMark className="size-9" />
     </span>
   );
 }

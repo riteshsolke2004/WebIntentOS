@@ -19,14 +19,17 @@ function SidebarContent({ useCollapsedState }: Props) {
 
   return (
     <div className="flex h-full flex-col overflow-y-auto">
-      <Link to="/">
+      <Link to="/" className="block shrink-0">
         <div
-          className={cn("flex h-20 items-center", {
-            "w-16 justify-center px-0": collapsed,
-            "justify-start px-5": !collapsed,
-          })}
+          className={cn(
+            "flex h-20 items-center border-b border-neutral-200/70 dark:border-white/[0.06]",
+            {
+              "w-16 justify-center px-0": collapsed,
+              "justify-start px-4": !collapsed,
+            },
+          )}
         >
-          {collapsed ? <LogoMinimized /> : <Logo showTagline />}
+          {collapsed ? <LogoMinimized /> : <Logo showTagline size="lg" />}
         </div>
       </Link>
       <div

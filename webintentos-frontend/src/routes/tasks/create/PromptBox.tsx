@@ -198,6 +198,8 @@ type PromptBoxProps = {
   enableEmberHandoff?: boolean;
   /** Home-screen variant: no prompt improver and no advanced settings. */
   minimal?: boolean;
+  /** Tighter vertical spacing when stacked beneath the Overview command banner. */
+  compact?: boolean;
   /** When true, shows the WebIntentOS Intent Preview dialog before executing. */
   confirmBeforeRun?: boolean;
   /** Fires once an agent has been created from this prompt box. */
@@ -290,6 +292,7 @@ function PromptBoxImpl(
   {
     enableEmberHandoff = false,
     minimal = false,
+    compact = false,
     confirmBeforeRun = false,
     onAgentCreated,
     secondaryAction,
@@ -932,26 +935,36 @@ function PromptBoxImpl(
 
   if (!minimal) {
     return (
-      <div className="relative isolate flex flex-col items-center pb-4 pt-12 md:pt-24">
+      <div
+        className={cn(
+          "relative isolate flex flex-col items-center pb-2",
+          compact ? "pt-2 md:pt-4" : "pt-8 md:pt-14",
+        )}
+      >
         {intentPreviewDialog}
         {/* The artwork is translucent white: it reads as shading on the dark background and is inverted for light. */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[30rem] opacity-85 invert [mask-image:radial-gradient(closest-side,#000_35%,transparent_100%)] dark:opacity-100 dark:invert-0 md:h-[35rem]"
+          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[24rem] opacity-85 invert [mask-image:radial-gradient(closest-side,#000_35%,transparent_100%)] dark:opacity-100 dark:invert-0 md:h-[28rem]"
           style={{
             background: `url(${img}) 50% / cover no-repeat`,
           }}
         />
-        <div className="flex w-full max-w-[45rem] flex-col items-start text-left md:items-center md:text-center">
-          <span className="text-2xl font-semibold tracking-tight md:text-[1.875rem] md:leading-[2.375rem]">
+        <div className="flex w-full max-w-[52rem] flex-col items-start text-left md:items-center md:text-center">
+          <span className="text-2xl font-semibold tracking-tight md:text-[1.75rem] md:leading-[2.25rem]">
             What task would you like to accomplish?
           </span>
-          <p className="mt-2.5 text-[15px] leading-[22px] text-muted-foreground">
+          <p className="mt-1.5 text-[14.5px] leading-[21px] text-muted-foreground">
             Describe it like you would to a colleague. WebIntentOS opens a
             browser and executes it.
           </p>
         </div>
-        <div className="mt-6 flex w-full max-w-[45rem] flex-col md:mt-9">
+        <div
+          className={cn(
+            "flex w-full max-w-[52rem] flex-col",
+            compact ? "mt-4 md:mt-5" : "mt-6 md:mt-8",
+          )}
+        >
           <div className="flex w-full flex-col rounded-2xl border border-input bg-background text-muted-foreground shadow-[0_12px_32px_rgba(0,0,0,0.06)] transition-[border-color,box-shadow] focus-within:border-foreground/20 focus-within:shadow-[0_0_0_4px_rgba(79,70,229,0.10),0_12px_32px_rgba(0,0,0,0.06)] dark:bg-slate-elevation1 dark:shadow-[0_12px_32px_rgba(0,0,0,0.35)] dark:focus-within:shadow-[0_0_0_4px_rgba(165,180,252,0.14),0_12px_32px_rgba(0,0,0,0.35)]">
             <CyclingPlaceholderTextarea
               ref={textareaRef}
@@ -1078,7 +1091,12 @@ function PromptBoxImpl(
             </div>
           ) : null}
         </div>
-        <section className="mt-9 w-full max-w-[60rem] md:mt-16">
+        <section
+          className={cn(
+            "w-full",
+            compact ? "mt-7 md:mt-9 max-w-6xl" : "mt-9 max-w-[60rem] md:mt-14",
+          )}
+        >
           <h2 className="mb-3 text-sm font-semibold md:mb-3.5">
             Try an example
           </h2>
