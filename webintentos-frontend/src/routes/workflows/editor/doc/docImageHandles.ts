@@ -1,10 +1,11 @@
+import { safeRandomUUID } from "@/util/utils";
 import type { WorkflowBlockImage } from "../../types/workflowTypes";
 
 // A screenshot still uploading is reserved in the step's docImages under a handle, so every edit and undo moves it
 // with its line. The prefix never matches the backend's ^file_[0-9]{1,20}$: a handle that reached a save is refused.
 const HANDLE_PREFIX = "pending_";
 
-export const newDocImageHandle = () => `${HANDLE_PREFIX}${crypto.randomUUID()}`;
+export const newDocImageHandle = () => `${HANDLE_PREFIX}${safeRandomUUID()}`;
 
 export const isDocImageHandle = (id: string) => id.startsWith(HANDLE_PREFIX);
 

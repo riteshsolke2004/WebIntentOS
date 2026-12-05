@@ -7,6 +7,7 @@ import { RunView } from "./runview/RunView";
 import { useStudioInspectedRun } from "./useStudioInspectedRun";
 import { useStudioPanes } from "./useStudioPanes";
 import { useStudioWorkflowDeletedAt } from "./StudioShellContext";
+import { safeRandomUUID } from "@/util/utils";
 import { useDocOnScreen } from "../editor/doc/useDocOnScreen";
 
 /**
@@ -64,7 +65,7 @@ export function RunTab() {
                   emberAction: {
                     kind: "diagnose_run",
                     workflowRunId: runId,
-                    nonce: crypto.randomUUID(),
+                    nonce: safeRandomUUID(),
                   },
                 },
                 selectedBlockLabel: failingLabel ?? null,

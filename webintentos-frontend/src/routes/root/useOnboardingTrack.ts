@@ -9,7 +9,7 @@ import {
 } from "@/store/ActiveOrgContext";
 import { isTimestampOrNull } from "@/routes/discover/useOnboardingProgress";
 import { ONBOARDING_TRACK_FLAG } from "@/util/featureFlags";
-import { isRecord } from "@/util/utils";
+import { isRecord, safeRandomUUID } from "@/util/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 const TRACK_KEYS = [
@@ -224,7 +224,7 @@ function useOnboardingTrack({
       const client = await getClient(credentialGetter);
       await client.post(`/users/me/onboarding/track/${input.action}`, {
         ...(input.action === "attest" ? { key: input.key } : {}),
-        mutation_id: crypto.randomUUID(),
+        mutation_id: safeRandomUUID(),
       });
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey, exact: true }),

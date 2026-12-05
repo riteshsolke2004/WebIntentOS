@@ -11,6 +11,7 @@ import {
   ONBOARDING_PROGRESS_FLAG,
   ONBOARDING_TRACK_FLAG,
 } from "@/util/featureFlags";
+import { safeRandomUUID } from "@/util/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 type ProgressActionKey = "first_agent_created" | "first_successful_run";
 type OnboardingProgressItemV1 = {
@@ -149,7 +150,7 @@ function useOnboardingProgress() {
     mutationFn: async (action: "dismiss" | "restore") => {
       const client = await getClient(credentialGetter);
       await client.post(`/users/me/onboarding/progress/${action}`, {
-        mutation_id: crypto.randomUUID(),
+        mutation_id: safeRandomUUID(),
       });
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey, exact: true }),

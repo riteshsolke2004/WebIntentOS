@@ -107,6 +107,7 @@ import {
   WorkflowSettings,
 } from "@/routes/workflows/types/workflowTypes";
 import { getUploadTypeRejection } from "@/util/getErrorDetail";
+import { safeRandomUUID } from "@/util/utils";
 import { reviewBaselineFromSaveData } from "@/routes/workflows/editor/workflowVersionFromSaveData";
 import { describeRecordedAction } from "@/routes/workflows/workflowBlockUtils";
 import {
@@ -3825,7 +3826,7 @@ export function EmberChat({
     (
       chatId: string | null,
       turnId: string | null,
-      requestId = turnId ?? crypto.randomUUID(),
+      requestId = turnId ?? safeRandomUUID(),
       reservation?: symbol,
       ownsTurn = false,
       presentationGeneration = chatPresentationGeneration.current,
@@ -6230,7 +6231,7 @@ export function EmberChat({
             startRecoveryPoll(
               emberChatIdRef.current,
               null,
-              crypto.randomUUID(),
+              safeRandomUUID(),
               acceptance,
             );
           return false;
@@ -6310,7 +6311,7 @@ export function EmberChat({
         setPendingAttachments((prev) => [
           ...prev,
           {
-            localId: crypto.randomUUID(),
+            localId: safeRandomUUID(),
             filename: file.name,
             status: "error",
             error: "over 30MB",
@@ -6339,7 +6340,7 @@ export function EmberChat({
         });
         return;
       }
-      const localId = crypto.randomUUID();
+      const localId = safeRandomUUID();
       setPendingAttachments((prev) => [
         ...prev,
         { localId, filename: file.name, status: "uploading" },
@@ -7057,7 +7058,7 @@ export function EmberChat({
     onDone: async ({ demonstrationId, actions, files }) => {
       const messageId =
         demonstrationMessageIdRef.current ??
-        `demonstration-${crypto.randomUUID()}`;
+        `demonstration-${safeRandomUUID()}`;
       demonstrationMessageIdRef.current = messageId;
       const demonstrationItems = actions.map((action) => action.label);
       setMessages((prev) => {
@@ -7137,7 +7138,7 @@ export function EmberChat({
     ) {
       return;
     }
-    const messageId = `demonstration-${crypto.randomUUID()}`;
+    const messageId = `demonstration-${safeRandomUUID()}`;
     demonstrationMessageIdRef.current = messageId;
     setMessages((prev) => [
       ...prev,
@@ -7241,7 +7242,7 @@ export function EmberChat({
       if (queued === null) {
         updateQueuedPrompt({
           origin: "typed",
-          id: crypto.randomUUID(),
+          id: safeRandomUUID(),
           content: text,
           reason: "working",
         });
@@ -7264,7 +7265,7 @@ export function EmberChat({
     if (!prompt || !canSendQueuedPromptNow(prompt) || !cancelToken || !chatId)
       return;
     const steer: PendingSteer = {
-      steerId: crypto.randomUUID(),
+      steerId: safeRandomUUID(),
       text: prompt.content,
       cancelToken,
       sentAt: new Date().toISOString(),
@@ -7453,7 +7454,7 @@ export function EmberChat({
       startRecoveryPoll(
         parked.poll?.chatId ?? null,
         parked.poll?.turnId ?? null,
-        parked.poll?.requestId ?? crypto.randomUUID(),
+        parked.poll?.requestId ?? safeRandomUUID(),
         reservation,
         parked.poll?.ownsTurn,
       );
@@ -8475,7 +8476,7 @@ export function EmberChat({
         const queuedId =
           options.queuedMessageId ??
           options.optimisticMessageId ??
-          crypto.randomUUID();
+          safeRandomUUID();
         updateQueuedPrompt({
           id: queuedId,
           origin: incomingOrigin(),
@@ -8532,7 +8533,7 @@ export function EmberChat({
       const registeredAttachments = sentAttachments;
       unpostedSendsRef.current.add(registeredAttachments);
 
-      const cancelToken = crypto.randomUUID();
+      const cancelToken = safeRandomUUID();
       pendingCancelToken.current = cancelToken;
       turnChatIdRef.current = null;
       try {
@@ -9764,7 +9765,7 @@ export function EmberChat({
         editorHiddenForDemonstrationRef.current = true;
         panes.setOpenPanes(live.filter((id) => id !== "editor"));
       }
-      const messageId = `demonstration-${crypto.randomUUID()}`;
+      const messageId = `demonstration-${safeRandomUUID()}`;
       demonstrationMessageIdRef.current = messageId;
       // Shown at start so the chat reads as the user's turn; Done replaces it with the sent message.
       setMessages((prev) => [
@@ -9869,7 +9870,7 @@ export function EmberChat({
       }
       // Build this before taking the latch so an unavailable UUID API cannot
       // leave the picker permanently disabled in a dev or embedded context.
-      const idempotencyKey = `connected-account:${turnId}:${connectionId}:${crypto.randomUUID()}`;
+      const idempotencyKey = `connected-account:${turnId}:${connectionId}:${safeRandomUUID()}`;
       connectedAccountChoiceLatch.current = turnId;
       setConnectedAccountChoicePendingTurnId(turnId);
       void handleSend(connectionId, {
