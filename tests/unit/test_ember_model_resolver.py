@@ -100,3 +100,51 @@ async def test_a_ember_turn_sends_the_configured_reasoning_effort(
     (request,) = sent
     assert request["reasoning_effort"] == "high"
     assert "verbosity" not in request
+
+
+def test_ember_rate_limit_retry_policy_handles_gemini_429_and_rejects_auth_errors() -> None:
+    import litellm
+    from agents.retry import ModelRetryNormalizedError, RetryDecision, RetryPolicyContext
+    from litellm.exceptions import MidStreamFallbackError
+
+    from skyvern.forge.sdk.ember.model_resolver import (
+        _ember_transient_retry_policy,
+        _extract_retry_delay_seconds,
+    )
+
+    body = 'Quota exceeded ... Please retry in 41.674774754s. ... "retryDelay": "41s"'
+    inner_rate_limit = litellm.RateLimitError(message=body, llm_provider="vertex_ai", model="gemini-3.5-flash-lite")
+    wrapped = MidStreamFallbackError(
+        message=body,
+        model="gemini-3.5-flash-lite",
+        llm_provider="vertex_ai",
+        original_exception=inner_rate_limit,
+    )
+    assert _extract_retry_delay_seconds(wrapped) == pytest.approx(41.674774754)
+
+    decision = _ember_transient_retry_policy(
+        RetryPolicyContext(
+            error=wrapped,
+            attempt=1,
+            max_retries=2,
+            stream=True,
+            normalized=ModelRetryNormalizedError(),
+        )
+    )
+    assert isinstance(decision, RetryDecision)
+    assert decision.retry is True
+    assert decision.delay == pytest.approx(42.674774754)
+
+    auth_err = litellm.AuthenticationError(message="Invalid key", llm_provider="openai", model="gpt-5")
+    assert (
+        _ember_transient_retry_policy(
+            RetryPolicyContext(
+                error=auth_err,
+                attempt=1,
+                max_retries=2,
+                stream=True,
+                normalized=ModelRetryNormalizedError(),
+            )
+        )
+        is False
+    )

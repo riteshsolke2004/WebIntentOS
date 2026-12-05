@@ -905,7 +905,7 @@ describe("open-source application entrypoint", () => {
     window.sessionStorage.clear();
   });
 
-  it("renders App on startup without eagerly minting a shared /ui-session credential", async () => {
+  it("requests a UI session during startup", async () => {
     const render = vi.fn();
     vi.doMock("../App.tsx", () => ({ default: () => null }));
     vi.doMock("react-dom/client", () => ({
@@ -923,9 +923,12 @@ describe("open-source application entrypoint", () => {
 
     await import("../main");
 
-    expect(fetchMock).not.toHaveBeenCalledWith(
+    expect(fetchMock).toHaveBeenCalledWith(
       "/ui-session",
-      expect.anything(),
+      expect.objectContaining({
+        cache: "no-store",
+        headers: { accept: "application/json" },
+      }),
     );
     expect(render).toHaveBeenCalledTimes(1);
   });

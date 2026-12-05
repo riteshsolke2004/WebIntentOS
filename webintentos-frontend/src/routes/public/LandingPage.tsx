@@ -185,24 +185,28 @@ function LandingPage() {
             ))}
           </nav>
 
-          {/* Desktop Auth Buttons */}
+          {/* Desktop Workspace Button */}
           <div className="hidden items-center gap-2.5 md:flex">
-            <Button asChild variant="ghost" size="sm">
-              <Link to="/login">Login</Link>
-            </Button>
             <Button
               asChild
               size="sm"
               className="bg-brand-cta text-brand-cta-foreground hover:bg-brand-cta/90"
             >
-              <Link to="/signup">Sign Up</Link>
+              <Link to="/discover">
+                Open Workspace
+                <ArrowRightIcon className="ml-1.5 size-3.5" />
+              </Link>
             </Button>
           </div>
 
           {/* Mobile Menu Toggle */}
           <div className="flex items-center gap-2 md:hidden">
-            <Button asChild variant="ghost" size="sm">
-              <Link to="/login">Login</Link>
+            <Button
+              asChild
+              size="sm"
+              className="bg-brand-cta text-brand-cta-foreground hover:bg-brand-cta/90"
+            >
+              <Link to="/discover">Open App</Link>
             </Button>
             <Button
               type="button"
@@ -242,18 +246,14 @@ function LandingPage() {
                   {item.label}
                 </a>
               ))}
-              <div className="flex gap-2 pt-2">
-                <Button asChild variant="outline" className="flex-1">
-                  <Link to="/login" onClick={() => setMobileMenuOpen(false)}>
-                    Login
-                  </Link>
-                </Button>
+              <div className="pt-2">
                 <Button
                   asChild
-                  className="flex-1 bg-brand-cta text-brand-cta-foreground hover:bg-brand-cta/90"
+                  className="w-full bg-brand-cta text-brand-cta-foreground hover:bg-brand-cta/90"
                 >
-                  <Link to="/signup" onClick={() => setMobileMenuOpen(false)}>
-                    Sign Up
+                  <Link to="/discover" onClick={() => setMobileMenuOpen(false)}>
+                    Open Workspace
+                    <ArrowRightIcon className="ml-1.5 size-3.5" />
                   </Link>
                 </Button>
               </div>
@@ -295,7 +295,7 @@ function LandingPage() {
                   size="lg"
                   className="bg-brand-cta text-brand-cta-foreground shadow-card hover:bg-brand-cta/90"
                 >
-                  <Link to="/signup">
+                  <Link to="/discover">
                     Get Started
                     <ArrowRightIcon className="ml-2 size-4" />
                   </Link>
@@ -506,15 +506,15 @@ function LandingPage() {
                 </p>
               </div>
               <div className="flex shrink-0 flex-wrap gap-3">
-                <Button asChild variant="outline" size="lg">
-                  <Link to="/login">Login</Link>
-                </Button>
                 <Button
                   asChild
                   size="lg"
                   className="bg-brand-cta text-brand-cta-foreground hover:bg-brand-cta/90"
                 >
-                  <Link to="/signup">Create Account</Link>
+                  <Link to="/discover">
+                    Launch WebIntentOS
+                    <ArrowRightIcon className="ml-2 size-4" />
+                  </Link>
                 </Button>
               </div>
             </div>
@@ -574,14 +574,11 @@ function LandingPage() {
             >
               About
             </a>
-            <Link to="/login" className="hover:text-foreground">
-              Login
-            </Link>
             <Link
-              to="/signup"
+              to="/discover"
               className="font-medium text-brand hover:underline"
             >
-              Sign Up
+              Open Workspace
             </Link>
           </div>
         </div>

@@ -8,12 +8,10 @@ import structlog
 from fastapi import HTTPException, WebSocket, status
 from websockets.exceptions import ConnectionClosedOK
 
-from skyvern.config import settings
 from skyvern.forge import app
 from skyvern.forge.sdk.db.enums import OrganizationAuthTokenType
-from skyvern.forge.sdk.services.org_auth_service import apply_request_org_context, get_current_org
-from skyvern.forge.sdk.services.request_principal import get_request_principal, resolve_request_principal
-from skyvern.forge.sdk.services.web_auth_service import resolve_active_web_session
+from skyvern.forge.sdk.services.org_auth_service import get_current_org
+from skyvern.forge.sdk.services.request_principal import get_request_principal
 
 LOG = structlog.get_logger()
 
@@ -152,10 +150,9 @@ async def auth(
     """
 
     credentials = credentials_from_websocket(websocket)
-    session_cookie = websocket.cookies.get(settings.WEB_AUTH_COOKIE_NAME)
     try:
         await websocket.accept(subprotocol=credentials.subprotocol)
-        if not credentials.authorization and not credentials.apikey and not session_cookie:
+        if not credentials.authorization and not credentials.apikey:
             await websocket.close(code=1002)
             return None
     except ConnectionClosedOK:
@@ -163,25 +160,8 @@ async def auth(
         return None
 
     try:
-        if credentials.authorization or credentials.apikey:
-            organization = await get_current_org(x_api_key=credentials.apikey, authorization=credentials.authorization)
-            organization_id = organization.organization_id
-        else:
-            session_record = await resolve_active_web_session(
-                session_cookie,
-                db=app.DATABASE,
-                enforce_csrf=False,
-                renew_if_needed=False,
-            )
-            if session_record is None:
-                await _close_unauthenticated(websocket, **log_kwargs)
-                return None
-            apply_request_org_context(session_record.organization)
-            await resolve_request_principal(
-                session_record.organization.organization_id,
-                api_key_type=OrganizationAuthTokenType.ui_session,
-            )
-            organization_id = session_record.organization.organization_id
+        organization = await get_current_org(x_api_key=credentials.apikey, authorization=credentials.authorization)
+        organization_id = organization.organization_id
 
         if not organization_id:
             await websocket.close(code=1002)

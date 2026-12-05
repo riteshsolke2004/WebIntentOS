@@ -47,7 +47,6 @@ from skyvern.forge.sdk.db.repositories.sms import SMSRepository
 from skyvern.forge.sdk.db.repositories.tags import TagsRepository
 from skyvern.forge.sdk.db.repositories.tasks import TasksRepository
 from skyvern.forge.sdk.db.repositories.uploaded_files import UploadedFilesRepository
-from skyvern.forge.sdk.db.repositories.web_auth import WebAuthRepository
 from skyvern.forge.sdk.db.repositories.workflow_parameters import WorkflowParametersRepository
 from skyvern.forge.sdk.db.repositories.workflow_run_attempts import WorkflowRunAttemptsRepository
 from skyvern.forge.sdk.db.repositories.workflow_run_credential_selections import (
@@ -432,7 +431,6 @@ class AgentDB(BaseAlchemyDB):
         self.browser_sessions = BrowserSessionsRepository(self.Session, debug_enabled, self.is_retryable_error)
         self.browser_recordings = BrowserRecordingsRepository(self.Session, debug_enabled, self.is_retryable_error)
         self.uploaded_files = UploadedFilesRepository(self.Session, debug_enabled, self.is_retryable_error)
-        self.web_auth = WebAuthRepository(self.Session, debug_enabled, self.is_retryable_error)
         self.run_feedback = RunFeedbackRepository(self.Session, debug_enabled, self.is_retryable_error)
         self.agent_feedback = AgentFeedbackRepository(self.Session, debug_enabled, self.is_retryable_error)
         self.google_oauth = GoogleOAuthRepository(self.Session, debug_enabled, self.is_retryable_error)

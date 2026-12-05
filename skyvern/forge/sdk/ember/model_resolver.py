@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 import re
 from typing import Any
 
 import litellm
+import structlog
+from agents.retry import ModelRetrySettings, RetryDecision, RetryPolicyContext
 from agents.run_config import RunConfig
 
 from skyvern.forge.sdk.api.llm.agents_model_resolver import resolve_agents_model
@@ -13,12 +16,22 @@ from skyvern.forge.sdk.api.llm.config_registry import LLMConfigRegistry
 from skyvern.forge.sdk.api.llm.router_fallback import fallback_groups
 from skyvern.forge.sdk.ember.config import DEFAULT_TOKEN_BUDGET, EmberConfig
 from skyvern.forge.sdk.ember.enforcement import stable_prefix_anchors
+from skyvern.forge.sdk.ember.llm_errors import is_transient_provider_error
 from skyvern.forge.sdk.ember.session_factory import (
     ember_session_input_callback,
     make_ember_call_model_input_filter,
 )
 from skyvern.forge.sdk.ember.tracing_setup import is_tracing_enabled
 from skyvern.schemas.llm import LLMConfig, LLMRouterConfig
+
+LOG = structlog.get_logger()
+
+_RETRY_DELAY_PATTERN = re.compile(
+    r'(?:please retry in|"retryDelay"\s*:\s*")\s*([0-9]+(?:\.[0-9]+)?)\s*s',
+    re.IGNORECASE,
+)
+_MAX_TRANSIENT_RETRY_DELAY_SECONDS = 55.0
+_MAX_RATE_LIMIT_RETRIES = 2
 
 _INPUT_PRICE_ABOVE_PROMPT_SIZE = re.compile(r"input_cost_per_token_above_(\d+)k_tokens")
 # Billed input tokens per token of the budget's estimate (conversation items, OpenAI's tokenizer), and the system prompt
@@ -84,6 +97,70 @@ def _token_budget(ember_config: EmberConfig | None, config: LLMConfig | LLMRoute
     return min((_model_token_budget(model, info) for model, info in models), default=DEFAULT_TOKEN_BUDGET)
 
 
+def _extract_retry_delay_seconds(error: Exception) -> float | None:
+    """Parse provider retry delay seconds from error details (e.g. Gemini RetryInfo)."""
+    match = _RETRY_DELAY_PATTERN.search(str(error))
+    if not match:
+        return None
+    try:
+        delay = float(match.group(1))
+    except ValueError:
+        return None
+    return delay if delay >= 0 else None
+
+
+def _ember_transient_retry_policy(context: RetryPolicyContext) -> RetryDecision | bool:
+    """Retry transient provider errors and per-minute 429 rate limits within bounded delay."""
+    if context.attempt > context.max_retries:
+        return False
+    if not is_transient_provider_error(context.error):
+        return False
+
+    message_lower = str(context.error).lower()
+    # Daily quota limits will not clear within a short backoff window; fail fast or switch fallback model.
+    if "perday" in message_lower or "requests per day" in message_lower:
+        return False
+
+    suggested_delay = context.normalized.retry_after
+    if suggested_delay is None and context.provider_advice is not None:
+        suggested_delay = context.provider_advice.retry_after
+    if suggested_delay is None:
+        suggested_delay = _extract_retry_delay_seconds(context.error)
+
+    if suggested_delay is not None:
+        bounded_delay = suggested_delay + 1.0
+        if bounded_delay > _MAX_TRANSIENT_RETRY_DELAY_SECONDS:
+            return False
+        LOG.warning(
+            "Retrying Ember model call after provider rate limit",
+            attempt=context.attempt,
+            max_retries=context.max_retries,
+            delay_seconds=round(bounded_delay, 2),
+        )
+        return RetryDecision(retry=True, delay=bounded_delay, reason="provider_rate_limit")
+
+    LOG.warning(
+        "Retrying Ember model call after transient provider error",
+        attempt=context.attempt,
+        max_retries=context.max_retries,
+        error_type=type(context.error).__name__,
+    )
+    return True
+
+
+def _default_ember_retry_settings() -> ModelRetrySettings:
+    return ModelRetrySettings(
+        max_retries=_MAX_RATE_LIMIT_RETRIES,
+        backoff={
+            "initial_delay": 4.0,
+            "max_delay": 45.0,
+            "multiplier": 2.0,
+            "jitter": True,
+        },
+        policy=_ember_transient_retry_policy,
+    )
+
+
 def resolve_model_config(
     llm_api_handler: Any,
     *,
@@ -99,10 +176,15 @@ def resolve_model_config(
         agent_name="ember",
         prefix_anchors=stable_prefix_anchors,
     )
+    model_settings = (
+        resolved.model_settings
+        if resolved.model_settings.retry is not None
+        else replace(resolved.model_settings, retry=_default_ember_retry_settings())
+    )
     run_config = RunConfig(
         model=resolved.model,
         model_provider=resolved.provider,
-        model_settings=resolved.model_settings,
+        model_settings=model_settings,
         tracing_disabled=not is_tracing_enabled(),
         session_input_callback=ember_session_input_callback,
         call_model_input_filter=make_ember_call_model_input_filter(ember_token_budget(ember_config, resolved.llm_key)),

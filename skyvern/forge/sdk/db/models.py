@@ -83,8 +83,6 @@ from skyvern.forge.sdk.db.id import (
     generate_thought_id,
     generate_totp_code_id,
     generate_uploaded_file_id,
-    generate_user_id,
-    generate_user_session_id,
     generate_workflow_id,
     generate_workflow_parameter_id,
     generate_workflow_permanent_id,
@@ -2891,50 +2889,3 @@ class AgentFeedbackModel(Base):
     tool_name = Column(String, nullable=True)
     context = Column(JSON, nullable=True)
     created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
-
-
-class UserModel(Base):
-    __tablename__ = "users"
-    __table_args__ = (
-        Index(
-            "uq_users_google_sub",
-            "google_sub",
-            unique=True,
-            postgresql_where=text("google_sub IS NOT NULL"),
-            sqlite_where=text("google_sub IS NOT NULL"),
-        ),
-    )
-
-    user_id = Column(String, primary_key=True, default=generate_user_id)
-    email = Column(String, unique=True, index=True, nullable=False)
-    full_name = Column(String, nullable=False)
-    password_hash = Column(String, nullable=True)
-    google_sub = Column(String, index=True, nullable=True)
-    email_verified = Column(Boolean, default=False, nullable=False, server_default=sqlalchemy.false())
-    avatar_url = Column(String, nullable=True)
-    organization_id = Column(String, ForeignKey("organizations.organization_id"), index=True, nullable=False)
-    is_active = Column(Boolean, default=True, nullable=False, server_default=sqlalchemy.true())
-    last_login_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
-    modified_at = Column(
-        DateTime,
-        default=datetime.datetime.utcnow,
-        onupdate=datetime.datetime.utcnow,
-        nullable=False,
-    )
-
-
-class UserSessionModel(Base):
-    __tablename__ = "user_sessions"
-
-    session_id = Column(String, primary_key=True, default=generate_user_session_id)
-    user_id = Column(String, ForeignKey("users.user_id", ondelete="CASCADE"), index=True, nullable=False)
-    organization_id = Column(String, ForeignKey("organizations.organization_id"), index=True, nullable=False)
-    token_hash = Column(String, unique=True, index=True, nullable=False)
-    csrf_token = Column(String, nullable=False)
-    expires_at = Column(DateTime, index=True, nullable=False)
-    revoked_at = Column(DateTime, nullable=True)
-    user_agent = Column(String, nullable=True)
-    ip_address = Column(String, nullable=True)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
-    last_seen_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)

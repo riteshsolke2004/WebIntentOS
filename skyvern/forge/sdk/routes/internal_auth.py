@@ -9,7 +9,6 @@ from skyvern.config import settings
 from skyvern.forge import app
 from skyvern.forge.sdk.services.local_org_auth_token_service import fingerprint_token
 from skyvern.forge.sdk.services.org_auth_service import credential_route_token_types, resolve_org_from_api_key
-from skyvern.forge.sdk.services.web_auth_service import resolve_active_web_session
 
 router = APIRouter(prefix="/internal/auth", tags=["internal"])
 LOG = structlog.get_logger()
@@ -136,16 +135,6 @@ def _emit_diagnostics(result: DiagnosticsResult) -> dict[str, object]:
 @router.get("/status", include_in_schema=False)
 async def auth_status(request: Request) -> dict[str, object]:
     _require_local_access(request)
-    session_cookie = request.cookies.get(settings.WEB_AUTH_COOKIE_NAME)
-    if session_cookie:
-        session_record = await resolve_active_web_session(
-            session_cookie,
-            db=app.DATABASE,
-            enforce_csrf=False,
-            renew_if_needed=False,
-        )
-        if session_record is not None:
-            return {"status": AuthStatus.ok.value}
     token_candidate = request.headers.get("x-api-key") or ""
     result = await _evaluate_local_api_key(token_candidate)
     return _emit_diagnostics(result)

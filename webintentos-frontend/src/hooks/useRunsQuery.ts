@@ -87,6 +87,9 @@ function useRunsQuery({
       }
       return client.get("/runs", { params, signal }).then((res) => res.data);
     },
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
     ...queryOptions,
   });
 }
