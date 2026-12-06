@@ -1,4 +1,4 @@
-::: {align="center"}
+
 # 🌐 WebIntentOS
 
 ### Your intent. Executed by AI. ⚡
