@@ -1,6 +1,6 @@
 
 # 🌐 WebIntentOS
-
+ 
 ### Your intent. Executed by AI. ⚡
 
 **Turn natural-language instructions into intelligent, observable, and
