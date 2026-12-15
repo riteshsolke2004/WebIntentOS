@@ -6,8 +6,7 @@
 **Turn natural-language instructions into intelligent, observable, and
 verified browser workflows.**
  
-[![Live
-Demo](https://img.shields.io/badge/🚀_Live_Demo-WebIntentOS-2563EB?style=for-the-badge)](http://65.2.127.38/)
+
 [![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
@@ -28,7 +27,6 @@ the outcome.
 
 > 💡 **The idea:** Tell the web what you want. Let AI handle the steps.
 
-🔗 **Live application:** <http://65.2.127.38/>
 
 ------------------------------------------------------------------------
 
@@ -383,7 +381,6 @@ npm run artifact-server
 
   📦 Artifact Server                  `http://localhost:9090`
 
-  🚀 **Live WebIntentOS**             **<http://65.2.127.38/>**
   -----------------------------------------------------------------------
 
 ------------------------------------------------------------------------
@@ -461,8 +458,6 @@ requirements when modifying or distributing the software.
 ::: {align="center"}
 ## ⭐ Try WebIntentOS
 
-[![Open Live
-WebIntentOS](https://img.shields.io/badge/🚀_Open_Live_WebIntentOS-Visit_Now-2563EB?style=for-the-badge)](http://65.2.127.38/)
 
 **Tell WebIntentOS what you want. Let it handle how to get there.**
 
