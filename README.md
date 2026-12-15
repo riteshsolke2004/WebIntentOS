@@ -4,7 +4,7 @@
 ### Your intent. Executed by AI. ⚡
 
 **Turn natural-language instructions into intelligent, observable, and
-verified browser workflows.**
+verified browser workflows.** 
  
 
 [![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
