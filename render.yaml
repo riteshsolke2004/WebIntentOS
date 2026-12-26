@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: webintentos-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/heartbeat
+    envVars:
+      - key: ENV
+        value: prod
+      - key: BROWSER_TYPE
+        value: chromium-headless
+      - key: BROWSER_STREAMING_MODE
+        value: cdp
+      - key: SKYVERN_STORAGE_TYPE
+        value: local
+      - key: ENABLE_LOCAL_ARTIFACT_ROUTES
+        value: "true"
+      - key: ENABLE_CODE_BLOCK
+        value: "true"
+      - key: AUTO_BOOTSTRAP_ORG
+        value: "true"
+      - key: ENABLE_GEMINI
+        value: "true"
+      - key: LLM_KEY
+        value: GEMINI_3.5_FLASH_LITE
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DATABASE_STRING
+        sync: false
+      - key: SKYVERN_API_KEY
+        sync: false
+      - key: ALLOWED_ORIGINS
+        value: '["*"]'

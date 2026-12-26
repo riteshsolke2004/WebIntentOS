@@ -6,6 +6,7 @@ from datetime import datetime
 from enum import StrEnum
 from pathlib import Path
 from typing import Any, Literal
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -236,7 +237,10 @@ class Settings(BaseSettings):
     SKYVERN_SELECT_SHADOW_MATCH: bool = True
     FILE_DOWNLOAD_FALSE_CLICK_POPUP_GRACE_SECONDS: float = Field(default=0, ge=0, le=60)
     DEBUG_MODE: bool = False
-    DATABASE_STRING: str = Field(default_factory=_default_database_string)
+    DATABASE_STRING: str = Field(
+        default_factory=_default_database_string,
+        validation_alias=AliasChoices("DATABASE_STRING", "DATABASE_URL_UNPOOLED", "DATABASE_URL"),
+    )
     DATABASE_REPLICA_STRING: str | None = None
     DATABASE_STATEMENT_TIMEOUT_MS: int = 60000
     DISABLE_CONNECTION_POOL: bool = False
@@ -1595,20 +1599,58 @@ class Settings(BaseSettings):
 
         return mapping
 
+    @staticmethod
+    def _adapt_asyncpg_url(database_url: str) -> str:
+        """Translate psycopg/libpq query params (`sslmode`, `channel_binding`) for SQLAlchemy asyncpg."""
+        parsed = urlsplit(database_url)
+        if not parsed.query:
+            return database_url
+        translated: list[tuple[str, str]] = []
+        has_ssl = False
+        sslmode_val: str | None = None
+        for key, value in parse_qsl(parsed.query, keep_blank_values=True):
+            if key == "channel_binding":
+                continue
+            if key == "sslmode":
+                sslmode_val = value
+                continue
+            if key == "ssl":
+                has_ssl = True
+            translated.append((key, value))
+        if sslmode_val is not None and not has_ssl:
+            translated.append(("ssl", sslmode_val))
+        return urlunsplit(parsed._replace(query=urlencode(translated)))
+
     def model_post_init(self, __context: Any) -> None:  # type: ignore[override]
         super().model_post_init(__context)
+        # Normalize bare postgres:// or postgresql:// URLs (e.g., from Neon, Supabase, or Render)
+        # to an explicit async-compatible SQLAlchemy driver before engine/Alembic creation.
+        scheme, sep, remainder = self.DATABASE_STRING.partition("://")
+        if sep and scheme in {"postgres", "postgresql"}:
+            target_driver = "asyncpg" if platform.system() == "Windows" else "psycopg"
+            candidate = f"postgresql+{target_driver}://{remainder}"
+            if target_driver == "asyncpg":
+                candidate = self._adapt_asyncpg_url(candidate)
+            object.__setattr__(self, "DATABASE_STRING", candidate)
+            scheme = f"postgresql+{target_driver}"
+
         if platform.system() != "Windows":
             return
 
-        scheme, sep, remainder = self.DATABASE_STRING.partition("://")
         if not sep:
             return
 
         dialect, driver_sep, driver = scheme.partition("+")
+        if driver_sep and driver == "asyncpg":
+            adapted = self._adapt_asyncpg_url(self.DATABASE_STRING)
+            if adapted != self.DATABASE_STRING:
+                object.__setattr__(self, "DATABASE_STRING", adapted)
+            return
+
         if not driver_sep or driver not in {"psycopg", "psycopg2"}:
             return
 
-        updated_string = f"{dialect}+asyncpg://{remainder}"
+        updated_string = self._adapt_asyncpg_url(f"{dialect}+asyncpg://{remainder}")
         if updated_string == self.DATABASE_STRING:
             return
 

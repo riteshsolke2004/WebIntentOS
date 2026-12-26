@@ -4,6 +4,7 @@
 # ruff: noqa: E402
 
 import asyncio
+import os
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -45,7 +46,7 @@ from skyvern.forge.sdk.ember.tracing_setup import ensure_tracing_initialized
 from skyvern.forge.sdk.executor.background_task_executor import BackgroundTaskExecutor
 from skyvern.forge.sdk.executor.factory import AsyncExecutorFactory
 from skyvern.forge.sdk.executor.run_liveness import start_run_lease_tasks, stop_run_lease_tasks
-from skyvern.forge.sdk.routes import internal_auth, internal_llms
+from skyvern.forge.sdk.routes import internal_auth, internal_llms, local_artifacts
 from skyvern.forge.sdk.routes.google_oauth import google_oauth_router
 from skyvern.forge.sdk.routes.google_sheets import google_sheets_router
 from skyvern.forge.sdk.routes.microsoft_oauth import microsoft_oauth_router
@@ -454,6 +455,21 @@ async def lifespan(fastapi_app: FastAPI) -> AsyncGenerator[None, Any]:
     # useless and would produce confusing 401s on every request.
     if settings.is_sqlite():
         await _bootstrap_sqlite()
+    elif os.getenv("AUTO_BOOTSTRAP_ORG", "").lower() == "true":
+        existing_key = settings.SKYVERN_API_KEY if settings.SKYVERN_API_KEY != "PLACEHOLDER" else None
+        if existing_key:
+            preserved = await ensure_local_api_key(existing_key)
+            if preserved is not None:
+                api_key, org_id = preserved
+                LOG.info(
+                    "Auto-bootstrapped PostgreSQL organization and synced SKYVERN_API_KEY",
+                    organization_id=org_id,
+                    api_key_fingerprint=fingerprint_token(api_key),
+                )
+            else:
+                LOG.warning("AUTO_BOOTSTRAP_ORG enabled but SKYVERN_API_KEY could not be synced")
+        else:
+            await ensure_local_org()
 
     if forge_app.api_app_startup_event:
         LOG.info("Calling api app startup event")
@@ -657,6 +673,9 @@ def create_api_app() -> FastAPI:
 
     # Mirror the public /workflows surface to /agents (and hide the /workflows form from the schema).
     register_agent_route_aliases(fastapi_app)
+
+    if local_artifacts.is_local_artifact_serving_enabled():
+        fastapi_app.include_router(local_artifacts.router)
 
     fastapi_app.openapi = lambda: custom_openapi(fastapi_app)
 

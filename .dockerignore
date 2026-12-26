@@ -13,7 +13,6 @@
 **/.venv
 **/.vscode
 *.env*
-!/.env
 # Generated local deployment credentials
 **/.skyvern
 **/secrets*.toml
@@ -26,6 +25,9 @@ images
 skyvern-frontend/.env*
 skyvern-frontend/dist
 skyvern-frontend/node_modules
+webintentos-frontend/.env*
+webintentos-frontend/dist
+webintentos-frontend/node_modules
 
 .dockerignore
 .gitignore
